@@ -59,7 +59,8 @@ data class DiaryTag(
     foreignKeys = [
         ForeignKey(DiaryEntry::class, ["id"], ["entryId"], onDelete = ForeignKey.CASCADE),
         ForeignKey(DiaryTag::class, ["id"], ["tagId"], onDelete = ForeignKey.CASCADE)
-    ]
+    ],
+    indices = [Index("tagId")]
 )
 data class EntryTagCrossRef(val entryId: String, val tagId: String)
 
