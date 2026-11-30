@@ -47,7 +47,7 @@ interface DiaryDao {
     @Query("DELETE FROM diary_entries WHERE id = :id")
     suspend fun deleteById(id: String)
 
-    @Query("SELECT DISTINCT entryDate FROM diary_entries WHERE isDraft = 0")
+    @Query("SELECT COUNT(DISTINCT entryDate) FROM diary_entries WHERE isDraft = 0")
     suspend fun totalEntryDays(): Int
 
     @Query("SELECT * FROM diary_entries WHERE isDraft = 0")
