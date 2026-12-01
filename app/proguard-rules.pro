@@ -1,0 +1,3 @@
+-keep class net.sqlcipher.** { *; }
+-keep class net.zetetic.** { *; }
+-keep class online.dhiva404.dayora.database.** { *; }
