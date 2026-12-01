@@ -10,9 +10,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -24,14 +26,18 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.navigation.NavController
 import kotlinx.coroutines.launch
 import online.dhiva404.dayora.backup.BackupManager
 import online.dhiva404.dayora.backup.RestorePreview
 import online.dhiva404.dayora.core.AppContainer
+import online.dhiva404.dayora.ui.components.DayoraCard
+import online.dhiva404.dayora.ui.components.DayoraTopBar
 
 @Composable
-fun RestoreScreen(container: AppContainer) {
+fun RestoreScreen(container: AppContainer, navController: NavController) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -43,74 +49,78 @@ fun RestoreScreen(container: AppContainer) {
     var inspecting by remember { mutableStateOf(false) }
     var restoring by remember { mutableStateOf(false) }
 
-    val openLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument()
-    ) { uri ->
-        uri?.let {
-            selectedUri = it
+    val openLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            selectedUri = uri
             preview = null
             status = null
             error = null
             inspecting = true
             scope.launch {
-                runCatching {
-                    BackupManager.inspectBackup(context, it, password.ifBlank { null })
-                }.onSuccess { result ->
-                    preview = result
-                    inspecting = false
-                }.onFailure {
-                    error = it.message
-                    inspecting = false
-                }
+                runCatching { BackupManager.inspectBackup(context, uri, password.ifBlank { null }) }
+                    .onSuccess { preview = it }
+                    .onFailure { error = it.message ?: "Could not read this backup" }
+                inspecting = false
             }
         }
     }
 
-    Scaffold { padding ->
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = { DayoraTopBar(title = "Restore backup", onBack = { navController.popBackStack() }) }
+    ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Text("Restore backup", style = MaterialTheme.typography.headlineLarge)
             Text(
-                "Choose a DAYORA ZIP file. If it was password protected, enter the password below first.",
-                style = MaterialTheme.typography.bodyMedium
+                "Choose a DAYORA ZIP backup. Entries that already exist on this device are kept as they are. " +
+                    "If the backup is password protected, enter the password first.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
             OutlinedTextField(
                 value = password,
                 onValueChange = { password = it },
                 label = { Text("Backup password (if protected)") },
+                singleLine = true,
+                shape = MaterialTheme.shapes.medium,
+                visualTransformation = PasswordVisualTransformation(),
                 modifier = Modifier.fillMaxWidth()
             )
 
-            Button(
+            OutlinedButton(
                 onClick = {
-                    openLauncher.launch(
-                        arrayOf("application/zip", "application/octet-stream", "*/*")
-                    )
+                    container.lockManager.skipNextLock()
+                    openLauncher.launch(arrayOf("application/zip", "application/octet-stream", "*/*"))
                 },
                 enabled = !inspecting && !restoring,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(if (inspecting) "Checking backup…" else "Choose DAYORA ZIP")
-            }
+                shape = MaterialTheme.shapes.medium,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp)
+            ) { Text(if (inspecting) "Checking backup…" else "Choose DAYORA ZIP") }
 
             preview?.let { p ->
-                Card(Modifier.fillMaxWidth()) {
+                DayoraCard(Modifier.fillMaxWidth()) {
                     Column(
                         Modifier
                             .fillMaxWidth()
-                            .padding(16.dp),
+                            .padding(18.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text("Valid DAYORA backup", style = MaterialTheme.typography.titleLarge)
-                        Text("Entries: ${p.manifest.entryCount}")
-                        Text("Media files: ${p.manifest.mediaCount}")
-                        Text("Encrypted: ${if (p.manifest.encrypted) "Yes (AES-256)" else "No"}")
+                        Text("Entries: ${p.manifest.entryCount}", style = MaterialTheme.typography.bodyMedium)
+                        Text("Media files: ${p.manifest.mediaCount}", style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            "Encrypted: ${if (p.manifest.encrypted) "Yes (AES-256)" else "No"}",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
                         Spacer(Modifier.height(8.dp))
                         Button(
                             onClick = {
@@ -120,8 +130,7 @@ fun RestoreScreen(container: AppContainer) {
                                 error = null
                                 scope.launch {
                                     runCatching {
-                                        val existingIds = mutableSetOf<String>()
-                                        container.diaryRepository.getAllOnce().forEach { existingIds.add(it.id) }
+                                        val existingIds = container.diaryRepository.getAllOnce().map { it.id }.toSet()
                                         BackupManager.restore(
                                             context = context,
                                             uri = uri,
@@ -135,32 +144,28 @@ fun RestoreScreen(container: AppContainer) {
                                             }
                                         )
                                     }.onSuccess {
-                                        restoring = false
                                         status = "Restore complete. Entries and media merged."
                                         preview = null
                                         selectedUri = null
                                     }.onFailure {
-                                        restoring = false
-                                        error = it.message
+                                        error = it.message ?: "Restore failed"
                                         status = null
                                     }
+                                    restoring = false
                                 }
                             },
                             enabled = !restoring,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(if (restoring) "Restoring…" else "Confirm restore")
-                        }
+                            shape = MaterialTheme.shapes.medium,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(52.dp)
+                        ) { Text(if (restoring) "Restoring…" else "Confirm restore") }
                     }
                 }
             }
 
-            error?.let {
-                Text(it, color = MaterialTheme.colorScheme.error)
-            }
-            status?.let {
-                Text(it, color = MaterialTheme.colorScheme.primary)
-            }
+            error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
+            status?.let { Text(it, color = MaterialTheme.colorScheme.tertiary, style = MaterialTheme.typography.bodyMedium) }
         }
     }
 }

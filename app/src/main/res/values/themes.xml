@@ -1,6 +1,8 @@
 <resources>
     <style name="Theme.Dayora" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowBackground">@color/dayora_paper</item>
         <item name="android:windowLightStatusBar">true</item>
     </style>
 </resources>

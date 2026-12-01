@@ -14,7 +14,8 @@ class DiaryRepository(
     fun search(query: String): Flow<List<DiaryEntry>> = diaryDao.search(query)
     fun observeFavourites(): Flow<List<DiaryEntry>> = diaryDao.observeFavourites()
     fun observeEntryDates(): Flow<List<String>> = diaryDao.observeEntryDates()
-    fun observeByMonth(monthPrefix: String): Flow<List<DiaryEntry>> = diaryDao.observeByMonth(monthPrefix)
+    /** [month] is a "yyyy-MM" string, e.g. "2026-11". */
+    fun observeByMonth(month: String): Flow<List<DiaryEntry>> = diaryDao.observeByMonth("$month%")
     fun observeOnThisDay(monthDay: String): Flow<List<DiaryEntry>> = diaryDao.observeOnThisDay(monthDay)
     fun observeMedia(entryId: String): Flow<List<MediaAttachment>> = mediaDao.observeForEntry(entryId)
 
@@ -39,6 +40,23 @@ class DiaryRepository(
 
     suspend fun toggleFavourite(entry: DiaryEntry) {
         diaryDao.upsert(entry.copy(isFavourite = !entry.isFavourite, updatedAt = System.currentTimeMillis()))
+    }
+
+    /** Sets today's (or any day's) mood on the latest entry of that day, or creates a quick check-in entry. */
+    suspend fun setMoodForDate(date: String, mood: Mood) {
+        val target = diaryDao.getByDate(date).firstOrNull()
+        if (target != null) {
+            diaryDao.upsert(target.copy(moodId = mood.id, updatedAt = System.currentTimeMillis()))
+        } else {
+            diaryDao.upsert(
+                DiaryEntry(
+                    title = "Feeling ${mood.name.lowercase()}",
+                    content = "",
+                    entryDate = date,
+                    moodId = mood.id
+                )
+            )
+        }
     }
 
     suspend fun saveDraft(entry: DiaryEntry) {

@@ -58,7 +58,7 @@ object ExportManager {
 
     suspend fun exportPdf(context: Context, uri: Uri, entries: List<DiaryEntry>) = withContext(Dispatchers.IO) {
         val document = PdfDocument()
-        val paint = Paint().apply { textSize = 12f }
+        val paint = TextPaint().apply { textSize = 12f }
         val titlePaint = TextPaint().apply { textSize = 18f; isFakeBoldText = true }
         val margin = 40
         var pageNumber = 1

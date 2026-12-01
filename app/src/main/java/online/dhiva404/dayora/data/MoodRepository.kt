@@ -26,7 +26,7 @@ class MoodRepository(private val moodDao: MoodDao, private val diaryDao: DiaryDa
     fun observeMoods(): Flow<List<Mood>> = moodDao.observeAll()
 
     fun monthlyMoodCounts(monthPrefix: String): Flow<Map<String, Int>> =
-        diaryDao.observeByMonth(monthPrefix).map { entries ->
+        diaryDao.observeByMonth("$monthPrefix%").map { entries ->
             entries.mapNotNull { it.moodId }.groupingBy { it }.eachCount()
         }
 }

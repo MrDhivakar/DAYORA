@@ -15,6 +15,10 @@ class LockManager(
     private var lastBackgroundAt = 0L
     private var failedAttempts = 0
     private var lockoutUntil = 0L
+    private var skipNextLock = false
+
+    /** Call right before launching a system picker so returning from it does not re-lock the app. */
+    fun skipNextLock() { skipNextLock = true }
 
     suspend fun isPasswordConfigured(): Boolean = prefs.passwordHash.first() != null
     suspend fun isPinConfigured(): Boolean = prefs.pinHash.first() != null
@@ -61,6 +65,10 @@ class LockManager(
     fun onAppBackgrounded() { lastBackgroundAt = System.currentTimeMillis() }
 
     suspend fun shouldLockOnForeground(): Boolean {
+        if (skipNextLock) {
+            skipNextLock = false
+            return false
+        }
         val timeout = prefs.autoLockMillis.first()
         if (timeout == 0L) return true
         val elapsed = System.currentTimeMillis() - lastBackgroundAt

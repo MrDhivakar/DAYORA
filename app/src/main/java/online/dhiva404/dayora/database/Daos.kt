@@ -38,8 +38,11 @@ interface DiaryDao {
     @Query("SELECT * FROM diary_entries WHERE isDraft = 0 AND substr(entryDate, 6, 5) = :monthDay ORDER BY entryDate DESC")
     fun observeOnThisDay(monthDay: String): Flow<List<DiaryEntry>>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsert(entry: DiaryEntry)
+
+    @Query("SELECT * FROM diary_entries WHERE entryDate = :date AND isDraft = 0 ORDER BY createdAt DESC")
+    suspend fun getByDate(date: String): List<DiaryEntry>
 
     @Delete
     suspend fun delete(entry: DiaryEntry)

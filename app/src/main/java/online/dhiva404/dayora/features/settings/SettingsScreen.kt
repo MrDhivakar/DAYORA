@@ -1,14 +1,44 @@
 package online.dhiva404.dayora.features.settings
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.FileDownload
+import androidx.compose.material.icons.filled.FileUpload
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -19,6 +49,11 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import online.dhiva404.dayora.BuildConfig
 import online.dhiva404.dayora.core.AppContainer
+import online.dhiva404.dayora.security.BiometricHelper
+import online.dhiva404.dayora.ui.components.DayoraCard
+import online.dhiva404.dayora.ui.components.DayoraLogo
+import online.dhiva404.dayora.ui.components.DayoraTopBar
+import online.dhiva404.dayora.ui.navigation.Routes
 
 class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     val displayName = container.securityPreferences.displayName
@@ -30,112 +65,150 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     val biometric = container.securityPreferences.biometricEnabled
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
-    fun setDisplayName(name: String) = viewModelScope.launch {
-        container.securityPreferences.setDisplayName(name)
-    }
-    fun setTheme(value: String) = viewModelScope.launch {
-        container.securityPreferences.setTheme(value)
-    }
-    fun setAutoLock(millis: Long) = viewModelScope.launch {
-        container.securityPreferences.setAutoLockMillis(millis)
-    }
-    fun setBiometric(enabled: Boolean) = viewModelScope.launch {
-        container.securityPreferences.setBiometricEnabled(enabled)
-    }
+    fun setName(name: String) { viewModelScope.launch { container.securityPreferences.setDisplayName(name) } }
+    fun setTheme(value: String) { viewModelScope.launch { container.securityPreferences.setTheme(value) } }
+    fun setAutoLock(millis: Long) { viewModelScope.launch { container.securityPreferences.setAutoLockMillis(millis) } }
+    fun setBiometric(on: Boolean) { viewModelScope.launch { container.securityPreferences.setBiometricEnabled(on) } }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(container: AppContainer, navController: NavController) {
     val vm: SettingsViewModel = viewModel { SettingsViewModel(container) }
+    val context = LocalContext.current
     val name by vm.displayName.collectAsState()
     val theme by vm.theme.collectAsState()
     val autoLock by vm.autoLock.collectAsState()
     val biometric by vm.biometric.collectAsState()
-    var nameDraft by remember(name) { mutableStateOf(name) }
-    var showAbout by mutableStateOf(false)
+    val canBiometric = remember { BiometricHelper.canAuthenticate(context) }
+
+    var nameDraft by remember { mutableStateOf("") }
+    var nameTouched by remember { mutableStateOf(false) }
+    LaunchedEffect(name) { if (!nameTouched) nameDraft = name }
+
+    var showAbout by remember { mutableStateOf(false) }
 
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Settings") },
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
-                    }
-                }
-            )
-        }
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = { DayoraTopBar(title = "Settings", onBack = { navController.popBackStack() }) }
     ) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            item {
-                Text("Profile", style = MaterialTheme.typography.titleLarge)
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Section("Profile") {
                 OutlinedTextField(
                     value = nameDraft,
-                    onValueChange = { nameDraft = it; vm.setDisplayName(it) },
+                    onValueChange = {
+                        nameTouched = true
+                        nameDraft = it
+                        vm.setName(it)
+                    },
                     label = { Text("Display name (optional)") },
-                    modifier = Modifier.fillMaxWidth()
+                    singleLine = true,
+                    shape = MaterialTheme.shapes.medium,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp)
                 )
             }
-            item {
-                Text("Appearance", style = MaterialTheme.typography.titleLarge)
-                Row(verticalAlignment = Alignment.CenterVertically) {
+
+            Section("Appearance") {
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     listOf("light" to "Light", "dark" to "Dark", "system" to "System").forEach { (value, label) ->
                         FilterChip(
                             selected = theme == value,
                             onClick = { vm.setTheme(value) },
-                            label = { Text(label) },
-                            modifier = Modifier.padding(end = 8.dp)
+                            label = { Text(label) }
                         )
                     }
                 }
             }
-            item {
-                Text("Auto-lock", style = MaterialTheme.typography.titleLarge)
-                listOf(0L to "Immediately", 30_000L to "30 seconds", 60_000L to "1 minute", 300_000L to "5 minutes")
+
+            Section("Security") {
+                Text(
+                    "Auto-lock",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 16.dp, top = 14.dp)
+                )
+                listOf(0L to "Immediately", 30_000L to "After 30 seconds", 60_000L to "After 1 minute", 300_000L to "After 5 minutes")
                     .forEach { (value, label) ->
                         Row(
-                            Modifier.fillMaxWidth().clickable { vm.setAutoLock(value) }.padding(vertical = 12.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { vm.setAutoLock(value) }
+                                .padding(horizontal = 12.dp, vertical = 2.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             RadioButton(selected = autoLock == value, onClick = { vm.setAutoLock(value) })
-                            Text(label)
+                            Text(label, style = MaterialTheme.typography.bodyLarge)
                         }
                     }
+                ListItem(
+                    headlineContent = { Text("Biometric unlock") },
+                    supportingContent = {
+                        Text(if (canBiometric) "Fingerprint or face" else "Not available on this device")
+                    },
+                    trailingContent = {
+                        Switch(checked = biometric, onCheckedChange = { vm.setBiometric(it) }, enabled = canBiometric)
+                    },
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent)
+                )
             }
-            item {
-                Text("Security", style = MaterialTheme.typography.titleLarge)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Biometric unlock", modifier = Modifier.weight(1f))
-                    Switch(checked = biometric, onCheckedChange = { vm.setBiometric(it) })
-                }
-            }
-            item {
-                Text("Data", style = MaterialTheme.typography.titleLarge)
+
+            Section("Your data") {
                 ListItem(
                     headlineContent = { Text("Export diary") },
-                    supportingContent = { Text("PDF, DOCX, TXT, JSON, CSV, ZIP") },
-                    modifier = Modifier.clickable { navController.navigate("export") }
+                    supportingContent = { Text("PDF, DOCX, TXT, JSON, CSV or ZIP backup") },
+                    leadingContent = { Icon(Icons.Filled.FileUpload, contentDescription = null) },
+                    trailingContent = { Icon(Icons.Filled.ChevronRight, contentDescription = null) },
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                    modifier = Modifier.clickable { navController.navigate(Routes.EXPORT) }
                 )
                 ListItem(
                     headlineContent = { Text("Restore backup") },
-                    supportingContent = { Text("Restore from DAYORA ZIP") },
-                    modifier = Modifier.clickable { navController.navigate("restore") }
+                    supportingContent = { Text("Merge entries from a DAYORA ZIP") },
+                    leadingContent = { Icon(Icons.Filled.FileDownload, contentDescription = null) },
+                    trailingContent = { Icon(Icons.Filled.ChevronRight, contentDescription = null) },
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                    modifier = Modifier.clickable { navController.navigate(Routes.RESTORE) }
                 )
             }
-            item {
-                Text("Privacy", style = MaterialTheme.typography.titleLarge)
-                Text("DAYORA keeps your diary on this device. Nothing is uploaded. Recovery is device-only — losing your credentials means losing access.", style = MaterialTheme.typography.bodyMedium)
-            }
-            item {
-                Text("About", style = MaterialTheme.typography.titleLarge)
-                ListItem(
-                    headlineContent = { Text("DAYORA") },
-                    supportingContent = { Text("Your Life, Your Story. v${BuildConfig.VERSION_NAME}") },
-                    modifier = Modifier.clickable { showAbout = true }
+
+            Section("Privacy") {
+                Text(
+                    "DAYORA keeps your diary on this device only. Nothing is uploaded. " +
+                        "Recovery is device-only: if you lose your credentials, your data cannot be recovered.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(16.dp)
                 )
-                Text("Developer: Dhiva 404", style = MaterialTheme.typography.bodySmall)
             }
+
+            DayoraCard(Modifier.fillMaxWidth(), onClick = { showAbout = true }) {
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    DayoraLogo(size = 44.dp)
+                    Column(Modifier.padding(start = 14.dp)) {
+                        Text("DAYORA", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "Your Life, Your Story. v${BuildConfig.VERSION_NAME}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(24.dp))
         }
     }
 
@@ -143,8 +216,23 @@ fun SettingsScreen(container: AppContainer, navController: NavController) {
         AlertDialog(
             onDismissRequest = { showAbout = false },
             title = { Text("About DAYORA") },
-            text = { Text("Version ${BuildConfig.VERSION_NAME}\n\nA private, offline diary.\nDeveloper: Dhiva 404\n\nYour data never leaves this device.") },
+            text = {
+                Text("Version ${BuildConfig.VERSION_NAME}\n\nA private, offline diary.\nDeveloper: Dhiva 404\n\nYour data never leaves this device.")
+            },
             confirmButton = { TextButton(onClick = { showAbout = false }) { Text("Close") } }
         )
+    }
+}
+
+@Composable
+private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Column {
+        Text(
+            text = title.uppercase(),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.secondary,
+            modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
+        )
+        DayoraCard(Modifier.fillMaxWidth(), content = content)
     }
 }

@@ -4,9 +4,11 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import kotlinx.serialization.Serializable
 import java.util.UUID
 
 @Entity(tableName = "diary_entries")
+@Serializable
 data class DiaryEntry(
     @PrimaryKey val id: String = UUID.randomUUID().toString(),
     val title: String = "",
@@ -37,6 +39,7 @@ data class Mood(
     )],
     indices = [Index("entryId")]
 )
+@Serializable
 data class MediaAttachment(
     @PrimaryKey val id: String = UUID.randomUUID().toString(),
     val entryId: String,
@@ -48,6 +51,7 @@ data class MediaAttachment(
 )
 
 @Entity(tableName = "diary_tags", indices = [Index(value = ["name"], unique = true)])
+@Serializable
 data class DiaryTag(
     @PrimaryKey val id: String = UUID.randomUUID().toString(),
     val name: String
