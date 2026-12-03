@@ -2,7 +2,7 @@
 
 **Your Life, Your Story.**
 
-DAYORA is an offline-first, privacy-first personal diary for Android. Your entries, photos, videos and voice notes stay on your device. No account. No server. No tracking.
+DAYORA is an offline-first, privacy-first personal diary for Android. Your entries, photos, videos and voice notes stay on your device. No account. No cloud. Free, supported by a small AdMob banner.
 
 ## Features
 - Master password + PIN + pattern + biometric unlock
@@ -25,3 +25,12 @@ Main screens (Home, Diary, Calendar, Mood) live behind a bottom navigation bar; 
 
 ## Project layout
 All source lives in `app/src/main/java/online/dhiva404/dayora/` (core, data, database, security, media, export, backup, ui, features).
+
+## Ads (AdMob)
+A banner is shown above the bottom bar on the four main tabs only (never in the editor, lock screen or entry preview).
+The project ships with Google's **test** ids. To earn: create an app and a Banner unit in AdMob, then replace
+`admob_app_id` in `app/src/main/res/values/strings.xml` and `AdConfig.BANNER_UNIT_ID` in `ui/ads/AdBanner.kt`.
+Never tap your own live ads. Fill in the Play Console Data safety form (advertising ID) and add a privacy policy.
+
+## Developer
+Dhiva 404 (MrDhivakar), mrdhivakar.s@gmail.com

@@ -25,6 +25,7 @@ import online.dhiva404.dayora.ui.components.DayoraTopBar
 import online.dhiva404.dayora.ui.components.EntryCard
 import online.dhiva404.dayora.ui.components.rememberMoodMap
 import online.dhiva404.dayora.ui.navigation.openEditor
+import online.dhiva404.dayora.ui.navigation.openEntry
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -71,7 +72,7 @@ fun OnThisDayScreen(container: AppContainer, navController: NavController) {
                         EntryCard(
                             entry = entry,
                             mood = entry.moodId?.let { moods[it] },
-                            onClick = { navController.openEditor(entryId = entry.id) }
+                            onClick = { navController.openEntry(entry.id) }
                         )
                     }
                 }

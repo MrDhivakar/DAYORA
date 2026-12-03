@@ -15,6 +15,8 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.lifecycle.lifecycleScope
+import com.google.android.gms.ads.MobileAds
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import online.dhiva404.dayora.ui.navigation.DayoraNavHost
@@ -54,6 +56,7 @@ class MainActivity : FragmentActivity() {
         val container = (application as DayoraApp).container
 
         lifecycleScope.launch { container.moodRepository.seedIfNeeded() }
+        lifecycleScope.launch(Dispatchers.IO) { MobileAds.initialize(this@MainActivity) }
         ProcessLifecycleOwner.get().lifecycle.addObserver(processObserver)
 
         setContent {

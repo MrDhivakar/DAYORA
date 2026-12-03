@@ -308,7 +308,7 @@ private fun WelcomeStep(onBegin: () -> Unit) {
     )
     Spacer(Modifier.height(22.dp))
     Text(
-        "A private diary that lives only on this device. No account. No server. No tracking. " +
+        "A private diary that lives only on this device. No account and no cloud. " +
             "Your entries, photos, videos and voice notes are encrypted and belong to you.",
         style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,

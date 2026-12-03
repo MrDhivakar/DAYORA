@@ -58,6 +58,7 @@ import online.dhiva404.dayora.ui.components.rememberMoodMap
 import online.dhiva404.dayora.ui.navigation.Routes
 import online.dhiva404.dayora.ui.navigation.navigateTab
 import online.dhiva404.dayora.ui.navigation.openEditor
+import online.dhiva404.dayora.ui.navigation.openEntry
 import online.dhiva404.dayora.ui.theme.Gold
 import online.dhiva404.dayora.ui.theme.HeroBrush
 import online.dhiva404.dayora.ui.theme.InkNavy
@@ -261,7 +262,7 @@ fun HomeScreen(container: AppContainer, navController: NavController) {
                     EntryCard(
                         entry = entry,
                         mood = entry.moodId?.let { moods[it] },
-                        onClick = { navController.openEditor(entryId = entry.id) }
+                        onClick = { navController.openEntry(entry.id) }
                     )
                 }
             }
@@ -279,7 +280,7 @@ fun HomeScreen(container: AppContainer, navController: NavController) {
                     EntryCard(
                         entry = entry,
                         mood = entry.moodId?.let { moods[it] },
-                        onClick = { navController.openEditor(entryId = entry.id) }
+                        onClick = { navController.openEntry(entry.id) }
                     )
                 }
             }

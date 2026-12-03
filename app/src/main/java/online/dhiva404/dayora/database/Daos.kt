@@ -41,6 +41,9 @@ interface DiaryDao {
     @Upsert
     suspend fun upsert(entry: DiaryEntry)
 
+    @Query("SELECT * FROM diary_entries WHERE id = :id")
+    fun observeById(id: String): Flow<DiaryEntry?>
+
     @Query("SELECT * FROM diary_entries WHERE entryDate = :date AND isDraft = 0 ORDER BY createdAt DESC")
     suspend fun getByDate(date: String): List<DiaryEntry>
 

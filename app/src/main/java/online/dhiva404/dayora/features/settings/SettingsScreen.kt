@@ -1,5 +1,7 @@
 package online.dhiva404.dayora.features.settings
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,6 +16,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material3.AlertDialog
@@ -184,11 +188,46 @@ fun SettingsScreen(container: AppContainer, navController: NavController) {
 
             Section("Privacy") {
                 Text(
-                    "DAYORA keeps your diary on this device only. Nothing is uploaded. " +
+                    "Your diary stays on this device only. Entries, photos, videos and voice notes are never uploaded. " +
+                        "The app shows banner ads through Google AdMob, which can use your device's advertising ID. " +
                         "Recovery is device-only: if you lose your credentials, your data cannot be recovered.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(16.dp)
+                )
+            }
+
+            Section("Developer") {
+                ListItem(
+                    headlineContent = { Text("Dhiva 404") },
+                    supportingContent = { Text("Designed & developed by MrDhivakar") },
+                    leadingContent = { DayoraLogo(size = 40.dp) },
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent)
+                )
+                ListItem(
+                    headlineContent = { Text("mrdhivakar.s@gmail.com") },
+                    supportingContent = { Text("Send feedback or report a problem") },
+                    leadingContent = { Icon(Icons.Filled.Email, contentDescription = null) },
+                    trailingContent = { Icon(Icons.Filled.ChevronRight, contentDescription = null) },
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                    modifier = Modifier.clickable {
+                        container.lockManager.skipNextLock()
+                        val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:mrdhivakar.s@gmail.com"))
+                            .putExtra(Intent.EXTRA_SUBJECT, "DAYORA feedback (v${BuildConfig.VERSION_NAME})")
+                        runCatching { context.startActivity(intent) }
+                    }
+                )
+                ListItem(
+                    headlineContent = { Text("github.com/MrDhivakar") },
+                    supportingContent = { Text("More projects") },
+                    leadingContent = { Icon(Icons.Filled.Code, contentDescription = null) },
+                    trailingContent = { Icon(Icons.Filled.ChevronRight, contentDescription = null) },
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                    modifier = Modifier.clickable {
+                        container.lockManager.skipNextLock()
+                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/MrDhivakar"))
+                        runCatching { context.startActivity(intent) }
+                    }
                 )
             }
 
@@ -217,7 +256,7 @@ fun SettingsScreen(container: AppContainer, navController: NavController) {
             onDismissRequest = { showAbout = false },
             title = { Text("About DAYORA") },
             text = {
-                Text("Version ${BuildConfig.VERSION_NAME}\n\nA private, offline diary.\nDeveloper: Dhiva 404\n\nYour data never leaves this device.")
+                Text("Version ${BuildConfig.VERSION_NAME}\n\nA private, offline diary.\nDeveloper: Dhiva 404 (MrDhivakar)\nmrdhivakar.s@gmail.com\n\nYour diary never leaves this device.")
             },
             confirmButton = { TextButton(onClick = { showAbout = false }) { Text("Close") } }
         )

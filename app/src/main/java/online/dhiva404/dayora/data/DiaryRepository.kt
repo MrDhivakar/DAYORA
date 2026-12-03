@@ -19,6 +19,8 @@ class DiaryRepository(
     fun observeOnThisDay(monthDay: String): Flow<List<DiaryEntry>> = diaryDao.observeOnThisDay(monthDay)
     fun observeMedia(entryId: String): Flow<List<MediaAttachment>> = mediaDao.observeForEntry(entryId)
 
+    fun observeEntry(id: String): Flow<DiaryEntry?> = diaryDao.observeById(id)
+
     suspend fun getEntry(id: String): DiaryEntry? = diaryDao.getById(id)
     suspend fun getAllOnce(): List<DiaryEntry> = diaryDao.getAllOnce()
     suspend fun getDraft(): DiaryEntry? = diaryDao.getDraft()

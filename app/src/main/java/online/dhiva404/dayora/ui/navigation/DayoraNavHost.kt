@@ -1,6 +1,23 @@
 package online.dhiva404.dayora.ui.navigation
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import online.dhiva404.dayora.ui.ads.AdBanner
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -38,6 +55,7 @@ import online.dhiva404.dayora.core.AppContainer
 import online.dhiva404.dayora.features.backup.RestoreScreen
 import online.dhiva404.dayora.features.calendar.CalendarScreen
 import online.dhiva404.dayora.features.diary.DiaryListScreen
+import online.dhiva404.dayora.features.diary.EntryDetailScreen
 import online.dhiva404.dayora.features.diary.EntryEditorScreen
 import online.dhiva404.dayora.features.export.ExportScreen
 import online.dhiva404.dayora.features.home.HomeScreen
@@ -61,6 +79,7 @@ object Routes {
     const val EXPORT = "export"
     const val RESTORE = "restore"
     const val SETTINGS = "settings"
+    const val DETAIL = "entry/{entryId}"
     const val EDITOR_BASE = "editor"
     const val EDITOR = "editor?entryId={entryId}&date={date}"
 }
@@ -75,6 +94,11 @@ fun NavController.openEditor(entryId: String? = null, date: String? = null) {
         if (query.isEmpty()) Routes.EDITOR_BASE
         else "${Routes.EDITOR_BASE}?${query.joinToString("&")}"
     )
+}
+
+/** Opens the read-only preview of a saved entry. */
+fun NavController.openEntry(entryId: String) {
+    navigate("entry/$entryId")
 }
 
 /** Switches between the four bottom-bar tabs while keeping each tab's state. */
@@ -135,26 +159,12 @@ fun DayoraNavHost(container: AppContainer) {
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             if (showBottomBar) {
-                Column {
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    NavigationBar(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        tonalElevation = 0.dp
-                    ) {
-                        tabs.forEach { tab ->
-                            NavigationBarItem(
-                                selected = currentRoute == tab.route,
-                                onClick = { navController.navigateTab(tab.route) },
-                                icon = { Icon(tab.icon, contentDescription = tab.label) },
-                                label = { Text(tab.label) },
-                                colors = NavigationBarItemDefaults.colors(
-                                    indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
-                                    selectedIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                                    selectedTextColor = MaterialTheme.colorScheme.onSurface
-                                )
-                            )
-                        }
-                    }
+                Column(Modifier.navigationBarsPadding()) {
+                    AdBanner()
+                    FloatingNavBar(
+                        currentRoute = currentRoute,
+                        onSelect = { navController.navigateTab(it) }
+                    )
                 }
             }
         }
@@ -205,11 +215,69 @@ fun DayoraNavHost(container: AppContainer) {
                     initialDate = entry.arguments?.getString("date")
                 )
             }
+            composable(
+                route = Routes.DETAIL,
+                arguments = listOf(navArgument("entryId") { type = NavType.StringType })
+            ) { entry ->
+                EntryDetailScreen(
+                    container = container,
+                    navController = navController,
+                    entryId = entry.arguments?.getString("entryId").orEmpty()
+                )
+            }
             composable(Routes.ONTHISDAY) { OnThisDayScreen(container, navController) }
             composable(Routes.TIMELINE) { TimelineScreen(container, navController) }
             composable(Routes.EXPORT) { ExportScreen(container, navController) }
             composable(Routes.RESTORE) { RestoreScreen(container, navController) }
             composable(Routes.SETTINGS) { SettingsScreen(container, navController) }
+        }
+    }
+}
+
+/** Floating pill navigation bar: the selected tab expands into a gold pill with its label. */
+@Composable
+private fun FloatingNavBar(currentRoute: String?, onSelect: (String) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Surface(
+        shape = RoundedCornerShape(32.dp),
+        color = scheme.surface,
+        shadowElevation = 12.dp,
+        border = BorderStroke(1.dp, scheme.outlineVariant),
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(6.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            tabs.forEach { tab ->
+                val selected = currentRoute == tab.route
+                Row(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(if (selected) scheme.secondaryContainer else Color.Transparent)
+                        .clickable { onSelect(tab.route) }
+                        .padding(horizontal = if (selected) 18.dp else 14.dp, vertical = 11.dp)
+                        .animateContentSize(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        tab.icon,
+                        contentDescription = tab.label,
+                        tint = if (selected) scheme.onSecondaryContainer else scheme.onSurfaceVariant
+                    )
+                    if (selected) {
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            tab.label,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = scheme.onSecondaryContainer
+                        )
+                    }
+                }
+            }
         }
     }
 }

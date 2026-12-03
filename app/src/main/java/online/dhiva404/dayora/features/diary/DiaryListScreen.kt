@@ -52,6 +52,7 @@ import online.dhiva404.dayora.ui.components.EntryCard
 import online.dhiva404.dayora.ui.components.ScreenHeader
 import online.dhiva404.dayora.ui.components.rememberMoodMap
 import online.dhiva404.dayora.ui.navigation.openEditor
+import online.dhiva404.dayora.ui.navigation.openEntry
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -185,7 +186,7 @@ fun DiaryListScreen(container: AppContainer, navController: NavController) {
                             EntryCard(
                                 entry = entry,
                                 mood = entry.moodId?.let { moods[it] },
-                                onClick = { navController.openEditor(entryId = entry.id) }
+                                onClick = { navController.openEntry(entry.id) }
                             )
                         }
                     }

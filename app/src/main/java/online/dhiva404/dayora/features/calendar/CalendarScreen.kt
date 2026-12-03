@@ -52,6 +52,7 @@ import online.dhiva404.dayora.ui.components.ScreenHeader
 import online.dhiva404.dayora.ui.components.moodColor
 import online.dhiva404.dayora.ui.components.rememberMoodMap
 import online.dhiva404.dayora.ui.navigation.openEditor
+import online.dhiva404.dayora.ui.navigation.openEntry
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
@@ -220,7 +221,7 @@ fun CalendarScreen(container: AppContainer, navController: NavController) {
                     EntryCard(
                         entry = entry,
                         mood = entry.moodId?.let { moods[it] },
-                        onClick = { navController.openEditor(entryId = entry.id) }
+                        onClick = { navController.openEntry(entry.id) }
                     )
                 }
             }

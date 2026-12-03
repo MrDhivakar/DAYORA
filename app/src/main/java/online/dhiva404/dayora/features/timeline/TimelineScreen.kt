@@ -38,6 +38,7 @@ import online.dhiva404.dayora.ui.components.DayoraTopBar
 import online.dhiva404.dayora.ui.components.EntryCard
 import online.dhiva404.dayora.ui.components.rememberMoodMap
 import online.dhiva404.dayora.ui.navigation.openEditor
+import online.dhiva404.dayora.ui.navigation.openEntry
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -83,7 +84,7 @@ fun TimelineScreen(container: AppContainer, navController: NavController) {
                         TimelineRow(
                             entry = entry,
                             moodName = entry.moodId?.let { moods[it] },
-                            onClick = { navController.openEditor(entryId = entry.id) }
+                            onClick = { navController.openEntry(entry.id) }
                         )
                     }
                 }
