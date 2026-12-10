@@ -13,16 +13,16 @@ import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.AdSize
 import com.google.android.gms.ads.AdView
 import com.google.android.gms.ads.LoadAdError
+import online.dhiva404.dayora.BuildConfig
 
 /**
  * AdMob configuration.
  *
- * These are Google's official TEST ids, so you can run the app safely (never tap your own live ads).
- * To earn money: create an app + a Banner ad unit in the AdMob console, then put your
- * App ID in res/values/strings.xml (admob_app_id) and your Banner unit id below.
+ * The banner unit id comes from BuildConfig: debug builds use Google's official TEST id,
+ * release builds use the production id. Both are set in app/build.gradle.kts.
  */
 object AdConfig {
-    const val BANNER_UNIT_ID = "ca-app-pub-3940256099942544/6300978111"
+    val BANNER_UNIT_ID: String = BuildConfig.ADMOB_BANNER_ID
 }
 
 /** Standard 320x50 banner. Disappears if the ad cannot load (offline, no fill). */

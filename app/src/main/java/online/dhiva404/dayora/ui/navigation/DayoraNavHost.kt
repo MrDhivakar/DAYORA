@@ -1,6 +1,11 @@
 package online.dhiva404.dayora.ui.navigation
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -159,7 +164,14 @@ fun DayoraNavHost(container: AppContainer) {
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             if (showBottomBar) {
-                Column(Modifier.navigationBarsPadding()) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .wrapContentWidth(Alignment.CenterHorizontally)
+                        .widthIn(max = ContentMaxWidth),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
                     AdBanner()
                     FloatingNavBar(
                         currentRoute = currentRoute,
@@ -169,10 +181,20 @@ fun DayoraNavHost(container: AppContainer) {
             }
         }
     ) { inner ->
+        // On tablets (e.g. Fire HD) keep content in a readable centred column.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .padding(inner),
+            contentAlignment = Alignment.TopCenter
+        ) {
         NavHost(
             navController = navController,
             startDestination = start,
-            modifier = Modifier.padding(inner)
+            modifier = Modifier
+                .fillMaxHeight()
+                .widthIn(max = ContentMaxWidth)
+                .fillMaxWidth()
         ) {
             composable(Routes.ONBOARDING) {
                 OnboardingScreen(container) {
@@ -231,8 +253,12 @@ fun DayoraNavHost(container: AppContainer) {
             composable(Routes.RESTORE) { RestoreScreen(container, navController) }
             composable(Routes.SETTINGS) { SettingsScreen(container, navController) }
         }
+        }
     }
 }
+
+/** Widest the app content grows on tablets before it is centred. */
+private val ContentMaxWidth = 640.dp
 
 /** Floating pill navigation bar: the selected tab expands into a gold pill with its label. */
 @Composable

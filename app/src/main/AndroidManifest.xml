@@ -17,10 +17,10 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Dayora">
 
-        <!-- AdMob app id. This is Google's TEST id: replace it in strings.xml with yours before release. -->
+        <!-- AdMob app id, injected per build type from app/build.gradle.kts (debug = Google test id, release = production id). -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="@string/admob_app_id" />
+            android:value="${admobAppId}" />
 
         <activity
             android:name=".MainActivity"

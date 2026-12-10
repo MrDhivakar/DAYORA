@@ -19,8 +19,31 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // Release signing comes from environment variables (set as GitHub secrets in CI).
+    // Without them the release build is simply left unsigned instead of failing.
+    val keystorePath = System.getenv("DAYORA_KEYSTORE_PATH")
+    signingConfigs {
+        if (keystorePath != null && file(keystorePath).exists()) {
+            create("release") {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("DAYORA_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("DAYORA_KEY_ALIAS")
+                keyPassword = System.getenv("DAYORA_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
+        debug {
+            // Google's official TEST ids: safe to tap, never earns.
+            manifestPlaceholders["admobAppId"] = "ca-app-pub-3940256099942544~3347511713"
+            buildConfigField("String", "ADMOB_BANNER_ID", "\"ca-app-pub-3940256099942544/6300978111\"")
+        }
         release {
+            // Production AdMob ids (DAYORA_Home_Banner).
+            manifestPlaceholders["admobAppId"] = "ca-app-pub-1096023435684724~5157365310"
+            buildConfigField("String", "ADMOB_BANNER_ID", "\"ca-app-pub-1096023435684724/5672326476\"")
+            signingConfigs.findByName("release")?.let { signingConfig = it }
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

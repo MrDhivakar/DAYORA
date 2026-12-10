@@ -197,6 +197,12 @@ fun SettingsScreen(container: AppContainer, navController: NavController) {
                 )
             }
 
+            if (DonationConfig.enabled) {
+                Section("Support") {
+                    SupportContent(onBeforeLaunch = { container.lockManager.skipNextLock() })
+                }
+            }
+
             Section("Developer") {
                 ListItem(
                     headlineContent = { Text("Dhiva 404") },

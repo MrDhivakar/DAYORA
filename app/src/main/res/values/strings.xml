@@ -1,5 +1,4 @@
 <resources>
     <string name="app_name">DAYORA</string>
     <string name="tagline">Your Life, Your Story.</string>
-    <string name="admob_app_id" translatable="false">ca-app-pub-3940256099942544~3347511713</string>
 </resources>

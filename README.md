@@ -28,9 +28,9 @@ All source lives in `app/src/main/java/online/dhiva404/dayora/` (core, data, dat
 
 ## Ads (AdMob)
 A banner is shown above the bottom bar on the four main tabs only (never in the editor, lock screen or entry preview).
-The project ships with Google's **test** ids. To earn: create an app and a Banner unit in AdMob, then replace
-`admob_app_id` in `app/src/main/res/values/strings.xml` and `AdConfig.BANNER_UNIT_ID` in `ui/ads/AdBanner.kt`.
-Never tap your own live ads. Fill in the Play Console Data safety form (advertising ID) and add a privacy policy.
+Ad ids are set per build type in `app/build.gradle.kts`: **debug** uses Google's official test ids,
+**release** uses the production ids (App ID `...~5157365310`, banner `DAYORA_Home_Banner`).
+Never tap your own live ads in a release build. Fill in the Play Console Data safety form (advertising ID) and add a privacy policy.
 
 ## Developer
 Dhiva 404 (MrDhivakar), mrdhivakar.s@gmail.com
